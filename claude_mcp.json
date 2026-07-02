@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "publish-hub": {
+      "command": "pnpm",
+      "args": ["--dir", "/Users/dex/YDEX/INPORTANT WORK/LocalMCP", "run", "dev"],
+      "env": {}
+    }
+  }
+}
