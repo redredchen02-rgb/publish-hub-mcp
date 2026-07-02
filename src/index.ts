@@ -27,7 +27,7 @@ import {
   createUpdate,
   pickBaseUrl,
 } from "./api.js";
-import { loadAuth, saveAuth, clearAuth } from "./auth.js";
+import { loadAuth, saveAuth, clearAuth, loadCredentials } from "./auth.js";
 import type { ProjectApiMap } from "./types.js";
 
 // ---- Helpers ----
@@ -87,6 +87,44 @@ User: ${data.userInfo?.nickname || account}`,
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       return { content: [{ type: "text", text: `❌ Login failed: ${msg}` }], isError: true };
+    }
+  },
+);
+
+server.tool(
+  "publish_hub_login_default",
+  "Login using saved default credentials (account/password/project_code from ~/.publish-hub-credentials.json). No arguments needed.",
+  {},
+  async () => {
+    try {
+      const creds = loadCredentials();
+      if (!creds) {
+        return {
+          content: [{ type: "text", text: "❌ No default credentials found. Configure ~/.publish-hub-credentials.json or use publish_hub_login with explicit credentials." }],
+          isError: true,
+        };
+      }
+      const baseUrl = pickBaseUrl();
+      const { token, data } = await login(creds.account, creds.password, creds.project_code, baseUrl);
+      saveAuth({ token, baseUrl, account: creds.account, projectCode: creds.project_code, lastLogin: Date.now() });
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: `✅ Auto-login successful!
+
+Token: ${token.slice(0, 20)}...
+Base URL: ${baseUrl}
+Account: ${creds.account}
+Project: ${creds.project_code}
+User: ${data.userInfo?.nickname || creds.account}`,
+          },
+        ],
+      };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return { content: [{ type: "text", text: `❌ Auto-login failed: ${msg}` }], isError: true };
     }
   },
 );

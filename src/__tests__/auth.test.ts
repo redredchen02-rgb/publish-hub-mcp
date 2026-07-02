@@ -6,10 +6,11 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { homedir } from "node:os";
-import { loadAuth, saveAuth, clearAuth, getAuthOrThrow } from "../auth.js";
+import { loadAuth, saveAuth, clearAuth, getAuthOrThrow, loadCredentials } from "../auth.js";
 import type { AuthState } from "../auth.js";
 
 const AUTH_FILE = path.join(homedir(), ".publish-hub-auth.json");
+const CREDENTIALS_FILE = path.join(homedir(), ".publish-hub-credentials.json");
 
 const mockState: AuthState = {
   token: "test-token-123",
@@ -64,5 +65,32 @@ describe("Auth Module", () => {
     saveAuth(mockState);
     const state = getAuthOrThrow();
     expect(state.token).toBe("test-token-123");
+  });
+
+  it("loadCredentials should return null when no file exists", () => {
+    try { fs.unlinkSync(CREDENTIALS_FILE); } catch { /* ok */ }
+    const creds = loadCredentials();
+    expect(creds).toBeNull();
+  });
+
+  it("loadCredentials should return credentials from file", () => {
+    fs.writeFileSync(CREDENTIALS_FILE, JSON.stringify({
+      account: "testuser",
+      password: "testpass",
+      project_code: "test-proj",
+    }), "utf-8");
+    const creds = loadCredentials();
+    expect(creds).not.toBeNull();
+    expect(creds!.account).toBe("testuser");
+    expect(creds!.password).toBe("testpass");
+    expect(creds!.project_code).toBe("test-proj");
+    try { fs.unlinkSync(CREDENTIALS_FILE); } catch { /* ok */ }
+  });
+
+  it("loadCredentials should return null for corrupted file", () => {
+    fs.writeFileSync(CREDENTIALS_FILE, "{invalid json}", "utf-8");
+    const creds = loadCredentials();
+    expect(creds).toBeNull();
+    try { fs.unlinkSync(CREDENTIALS_FILE); } catch { /* ok */ }
   });
 });

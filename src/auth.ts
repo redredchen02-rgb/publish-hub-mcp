@@ -14,7 +14,14 @@ export interface AuthState {
   lastLogin: number; // timestamp ms
 }
 
+export interface Credentials {
+  account: string;
+  password: string;
+  project_code: string;
+}
+
 const AUTH_FILE = path.join(homedir(), ".publish-hub-auth.json");
+const CREDENTIALS_FILE = path.join(homedir(), ".publish-hub-credentials.json");
 
 /** 讀取磁碟上的 token */
 export function loadAuth(): AuthState | null {
@@ -53,4 +60,17 @@ export function getAuthOrThrow(): AuthState {
     throw new Error("Not logged in. Use publish_hub_login first.");
   }
   return state;
+}
+
+export function loadCredentials(): Credentials | null {
+  try {
+    if (fs.existsSync(CREDENTIALS_FILE)) {
+      const raw = fs.readFileSync(CREDENTIALS_FILE, "utf-8");
+      const creds: Credentials = JSON.parse(raw);
+      if (creds.account && creds.password && creds.project_code) return creds;
+    }
+  } catch {
+    // ignore corrupted file
+  }
+  return null;
 }
